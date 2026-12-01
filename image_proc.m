@@ -27,34 +27,31 @@ title('Displayed with imagesc');
 M_values = [3, 7, 15, 31];
 
 
-%% PROBLEM 1(d): TWO-DIMENSIONAL BLURRING
+%% PROBLEM 1(b): ROW-WISE BLURRING
 
-M_values_2D = [7, 15];
+M_values = [3, 7, 15, 31];
 
 figure;
 
-subplot(1,3,1);
+subplot(2,3,1);
 imshow(doubleImg);
 title('Original Image');
 
-for i = 1:length(M_values_2D)
+for i = 1:length(M_values)
 
-    M = M_values_2D(i);
+    M = M_values(i);
 
-    % Create 2D averaging kernel
-    Havg = ones(M,M)/(M^2);
+    % Create moving average filter
+    h = ones(1,M)/M;
 
-    % Apply 2D convolution
-    blurredImg = conv2(doubleImg, Havg, 'same');
+    % Apply filter to each row
+    rowBlur = filter(h, 1, doubleImg, [], 2);
 
-    subplot(1,3,i+1);
-    imshow(blurredImg);
-    title(['2D Blur, M = ', num2str(M)]);
+    subplot(2,3,i+1);
+    imshow(rowBlur);
+    title(['Row Blur, M = ', num2str(M)]);
 
 end
-
-
-
 
 
 %% PROBLEM 1(c): COLUMN-WISE BLURRING
