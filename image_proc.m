@@ -258,6 +258,138 @@ title('Blurred Thresholded Edges');
 
 
 %%PART 3%%
+clear;
+clc;
+close all;
+
+
 
 
 %%PART 4%%
+
+%% Problem 4(a)
+%%Importing the image
+% Load original image
+x = imread('Livingston.jpg');
+
+% Convert to grayscale
+x = rgb2gray(x);
+
+% Convert pixel intensities to [0,1]
+x = im2double(x);
+% Compute 2D Fourier transform
+X = fft2(x);
+
+% Center the frequency spectrum
+X_centered = fftshift(X);
+
+% Calculate log-magnitude spectrum
+S = log(1 + abs(X_centered));
+figure;
+
+subplot(1,2,1);
+imshow(x);
+title('Original Image');
+
+subplot(1,2,2);
+imagesc(S);
+colormap gray;
+axis image;
+colorbar;
+title('Original Frequency Spectrum');
+
+exportgraphics(gcf, 'problem4a.png', ...
+    'Resolution', 300);
+
+%% Problem 4(b)
+
+M = 15;
+
+% Create 2D averaging kernel
+Havg = ones(M,M)/(M^2);
+
+% Blurs the original image
+x_blur = conv2(x,Havg,'same');
+
+X_blur = fft2(x_blur);
+
+X_blur_centered = fftshift(X_blur);
+
+S_blur = log(1 + abs(X_blur_centered));
+
+figure;
+
+subplot(2,2,1);
+imshow(x);
+title('Original Image');
+
+subplot(2,2,2);
+imshow(x_blur);
+title('Blurred Image');
+
+subplot(2,2,3);
+imagesc(S);
+axis image;
+clim([0 max(S(:))]);
+title('Original Spectrum');
+
+subplot(2,2,4);
+imagesc(S_blur);
+axis image;
+clim([0 max(S(:))]);
+title('Blurred Spectrum');
+
+colormap gray;
+
+exportgraphics(gcf, 'problem4b.png', ...
+    'Resolution', 300);
+    %%PROBLEM 4(c)
+    %% Problem 4(c)
+
+Dx = [0  0  0;
+     -1  1  0;
+      0  0  0];
+
+Dy = [0 -1  0;
+      0  1  0;
+      0  0  0];
+
+% Apply edge detection filters
+Gx = conv2(x,Dx,'same');
+Gy = conv2(x,Dy,'same');
+
+GX = fftshift(fft2(Gx));
+GY = fftshift(fft2(Gy));
+
+Sx = log(1 + abs(GX));
+Sy = log(1 + abs(GY));
+
+figure;
+
+edgeMax = max([abs(Gx(:)); abs(Gy(:))]);
+specMax = max([Sx(:); Sy(:)]);
+
+subplot(2,2,1);
+imshow(abs(Gx),[0 edgeMax]);
+title('Vertical Edges (Dx)');
+
+subplot(2,2,2);
+imshow(abs(Gy),[0 edgeMax]);
+title('Horizontal Edges (Dy)');
+
+subplot(2,2,3);
+imagesc(Sx);
+axis image;
+clim([0 specMax]);
+title('Dx Frequency Spectrum');
+
+subplot(2,2,4);
+imagesc(Sy);
+axis image;
+clim([0 specMax]);
+title('Dy Frequency Spectrum');
+
+colormap gray;
+
+exportgraphics(gcf, 'problem4c.png', ...
+    'Resolution', 300);
