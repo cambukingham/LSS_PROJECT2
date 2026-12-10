@@ -256,29 +256,320 @@ title('Blurred Thresholded Edges');
 
 
 
+%% PART 2: FOURIER ANALYSIS OF IMAGES
 
-%%PART 2%%
+% Load and prepare the grayscale image
+rgbImg2 = imread('Livingston.png');
+x2 = im2double(rgb2gray(rgbImg2));
 
-%%%PROBLEM 3(a):
-
-%%%PROBLEM 3(b):
-
-%%%PROBLEM 3(c):
-
-%%%PROBLEM 3(d):
+% Image dimensions
+[P,Q] = size(x2);
 
 
+%%% PROBLEM 3(a): DERIVE MOVING AVERAGE FREQUENCY RESPONSE
 
-%%%PROBLEM 4(a):
+% Starting with:
+%
+% H_M(e^(jw)) = sum h_M[n]*e^(-jwn)
+%
+% Since h_M[n] = 1/M for n = 0,...,M-1:
+%
+% H_M(e^(jw)) = (1/M)*sum(e^(-jwn))
+%
+% Using the geometric series:
+%
+% H_M(e^(jw)) = (1/M)*(1-e^(-jwM))/(1-e^(-jw))
+%
+% Rewriting using Euler's identity:
+%
+% H_M(e^(jw)) = (1/M)*e^(-jw(M-1)/2)*
+%               sin(Mw/2)/sin(w/2)
+%
+% Therefore:
+%
+% H_M(e^(jw)) = (1/M)*e^(-jw(M-1)/2)*
+%               sin(Mw/2)/sin(w/2)
 
 
-%%%PROBLEM 4(b):
+%%% PROBLEM 3(b): PLOT MOVING AVERAGE FREQUENCY RESPONSES
+
+M_values = [3 7 15 31];
+
+% Frequency range from 0 to pi
+w = linspace(0,pi,1000);
+
+figure;
+hold on;
+
+for i = 1:length(M_values)
+
+    M = M_values(i);
+
+    % Calculate magnitude frequency response
+    H = abs(sin(M*w/2) ./ (M*sin(w/2)));
+
+    % Handle removable singularity at DC
+    H(1) = 1;
+
+    plot(w,H,'LineWidth',1.5);
+
+    % Calculate and display nonzero frequencies where response vanishes
+    r = 1:floor(M/2);
+    zeroFreq = 2*pi*r/M;
+
+    fprintf('\nZeros for M = %d:\n',M);
+    disp(zeroFreq);
+
+end
+
+xlabel('\omega (rad/sample)');
+ylabel('|H_M(e^{j\omega})|');
+title('Moving Average Filter Frequency Responses');
+legend('M = 3','M = 7','M = 15','M = 31');
+grid on;
+xlim([0 pi]);
+hold off;
 
 
-%%%PROBLEM 4(c):
+%%% PROBLEM 3(c): FIRST DIFFERENCE FREQUENCY RESPONSE
 
-%%%PROBLEM 4(d):
+% First difference filter:
+% d[n] = delta[n] - delta[n-1]
 
+% Frequency response:
+% D(e^(jw)) = 1 - e^(-jw)
+
+% Magnitude response:
+% |D(e^(jw))| = 2*abs(sin(w/2))
+
+D = abs(1-exp(-1j*w));
+
+figure;
+
+plot(w,D,'LineWidth',1.5);
+
+xlabel('\omega (rad/sample)');
+ylabel('|D(e^{j\omega})|');
+title('First Difference Filter Frequency Response');
+grid on;
+xlim([0 pi]);
+
+% Display DC gain and maximum response
+fprintf('\nFirst Difference Filter:\n');
+fprintf('DC gain = %.4f\n',D(1));
+fprintf('Magnitude at pi = %.4f\n',D(end));
+
+
+%%% PROBLEM 3(d): CASCADE OF AVERAGING AND DIFFERENCE FILTERS
+
+% Overall frequency response:
+%
+% H_total(e^(jw)) = H_M(e^(jw))*D(e^(jw))
+%
+% The magnitude is the product of the two magnitudes.
+
+figure;
+hold on;
+
+for i = 1:length(M_values)
+
+    M = M_values(i);
+
+    % Moving average magnitude response
+    H = abs(sin(M*w/2) ./ (M*sin(w/2)));
+
+    % Correct DC value
+    H(1) = 1;
+
+    % Difference filter magnitude response
+    D = abs(1-exp(-1j*w));
+
+    % Overall cascade magnitude response
+    H_total = H .* D;
+
+    plot(w,H_total,'LineWidth',1.5);
+
+end
+
+xlabel('\omega (rad/sample)');
+ylabel('|H_{total}(e^{j\omega})|');
+title('Cascade of Moving Average and Difference Filters');
+legend('M = 3','M = 7','M = 15','M = 31');
+grid on;
+xlim([0 pi]);
+hold off;
+
+
+
+%%% PROBLEM 4(a): ORIGINAL IMAGE 2D FOURIER SPECTRUM
+
+% Compute 2D Fourier transform
+X = fft2(x2);
+
+% Center zero frequency
+X_centered = fftshift(X);
+
+% Calculate log magnitude spectrum
+S = log(1 + abs(X_centered));
+
+% Display original image and spectrum
+figure;
+
+subplot(1,2,1);
+imshow(x2);
+title('Original Grayscale Image');
+
+subplot(1,2,2);
+imagesc(S);
+colormap gray;
+axis image;
+colorbar;
+title('Original Image Log-Magnitude Spectrum');
+
+exportgraphics(gcf,'problem4a.png','Resolution',300);
+
+
+
+%%% PROBLEM 4(b): FOURIER SPECTRUM OF BLURRED IMAGE
+
+% Create 15x15 averaging kernel
+M = 15;
+Havg = ones(M,M)/(M^2);
+
+% Blur original image
+x_blur = conv2(x2,Havg,'same');
+
+% Compute Fourier transform of blurred image
+X_blur = fft2(x_blur);
+
+% Center frequency spectrum
+X_blur_centered = fftshift(X_blur);
+
+% Calculate log magnitude
+S_blur = log(1 + abs(X_blur_centered));
+
+% Display original and blurred images and spectra
+figure;
+
+subplot(2,2,1);
+imshow(x2);
+title('Original Image');
+
+subplot(2,2,2);
+imshow(x_blur);
+title('Image Blurred Using 15x15 Filter');
+
+subplot(2,2,3);
+imagesc(S);
+axis image;
+clim([0 max(S(:))]);
+title('Original Image Spectrum');
+
+subplot(2,2,4);
+imagesc(S_blur);
+axis image;
+clim([0 max(S(:))]);
+title('Blurred Image Spectrum');
+
+colormap gray;
+colorbar;
+
+exportgraphics(gcf,'problem4b.png','Resolution',300);
+
+
+
+%%% PROBLEM 4(c): FOURIER SPECTRA OF EDGE FILTERED IMAGES
+
+% Define the two-dimensional difference filters
+Dx = [0  0  0;
+     -1  1  0;
+      0  0  0];
+
+Dy = [0 -1  0;
+      0  1  0;
+      0  0  0];
+
+% Apply filters using 2D convolution
+Gx = conv2(x2,Dx,'same');
+Gy = conv2(x2,Dy,'same');
+
+% Compute centered Fourier transforms
+GX = fftshift(fft2(Gx));
+GY = fftshift(fft2(Gy));
+
+% Calculate log magnitude spectra
+Sx = log(1 + abs(GX));
+Sy = log(1 + abs(GY));
+
+% Display filtered images and frequency spectra
+figure;
+
+subplot(2,2,1);
+imshow(abs(Gx),[]);
+title('Dx Filtered Image');
+
+subplot(2,2,2);
+imshow(abs(Gy),[]);
+title('Dy Filtered Image');
+
+subplot(2,2,3);
+imagesc(Sx);
+axis image;
+title('Dx Log-Magnitude Spectrum');
+
+subplot(2,2,4);
+imagesc(Sy);
+axis image;
+title('Dy Log-Magnitude Spectrum');
+
+colormap gray;
+colorbar;
+
+% Use the same spectrum scale for comparison
+specMax = max([Sx(:); Sy(:)]);
+
+figure;
+
+subplot(1,2,1);
+imagesc(Sx);
+axis image;
+clim([0 specMax]);
+title('Dx Frequency Spectrum');
+
+subplot(1,2,2);
+imagesc(Sy);
+axis image;
+clim([0 specMax]);
+title('Dy Frequency Spectrum');
+
+colormap gray;
+colorbar;
+
+exportgraphics(gcf,'problem4c.png','Resolution',300);
+
+
+
+%%% PROBLEM 4(d): EXPLAIN 2D CONVOLUTION THEOREM
+
+% The 2D convolution theorem states:
+%
+% Y(e^(jw1),e^(jw2)) =
+% H(e^(jw1),e^(jw2))*X(e^(jw1),e^(jw2))
+%
+% This means spatial-domain convolution corresponds to
+% multiplication in the frequency domain.
+%
+% Low spatial frequencies represent slowly varying image
+% intensity, while high spatial frequencies represent rapid
+% intensity changes, edges, and fine details.
+%
+% Therefore, the frequency response of a filter helps predict
+% which image features will be emphasized or suppressed.
+%
+% A finite-size DFT assumes periodic extension of the image.
+% Consequently, direct multiplication of DFTs produces
+% circular convolution rather than linear convolution.
+% Zero-padding is needed to obtain linear convolution.
 
 
 
