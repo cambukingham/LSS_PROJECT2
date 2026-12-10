@@ -250,18 +250,371 @@ title('Blurred Thresholded Edges');
 
 
 
+
+%%%-------------------------------------------------------------------------
+
+
+
+
+
 %%PART 2%%
 
+%%%PROBLEM 3(a):
+
+%%%PROBLEM 3(b):
+
+%%%PROBLEM 3(c):
+
+%%%PROBLEM 3(d):
 
 
-%%PART 3%%
+
+%%%PROBLEM 4(a):
+
+
+%%%PROBLEM 4(b):
+
+
+%%%PROBLEM 4(c):
+
+%%%PROBLEM 4(d):
+
+
+
+
+
+
+
+%%%-------------------------------------------------------------------------
+
+
+
+
+
+
+%% PART 3: MOTION BLUR AND INVERSE FILTERING
+
+
+%%% PROBLEM 5(a): NORMALIZED IMPULSE RESPONSES
+
+% First impulse response: g0[n] = 8-n, for n = 0,...,7
+g0 = 8:-1:1;
+
+% Normalize so that the sum of coefficients equals 1
+g = g0 / sum(g0);
+
+% Second impulse response: h0[n] = (0.95)^n
+n = 0:7;
+h0 = 0.95.^n;
+
+% Normalize so that the sum of coefficients equals 1
+h = h0 / sum(h0);
+
+% Display coefficients
+disp('Normalized g[n] coefficients:');
+disp(g);
+
+disp('Normalized h[n] coefficients:');
+disp(h);
+
+% Verify unit DC gain
+fprintf('DC gain of g: %.6f\n', sum(g));
+fprintf('DC gain of h: %.6f\n', sum(h));
+
+% Plot both impulse responses
+figure;
+
+subplot(1,2,1);
+stem(0:7, g, 'filled');
+xlabel('n');
+ylabel('Amplitude');
+title('Impulse Response g[n]');
+grid on;
+
+subplot(1,2,2);
+stem(0:7, h, 'filled');
+xlabel('n');
+ylabel('Amplitude');
+title('Impulse Response h[n]');
+grid on;
+
+
+%%% PROBLEM 5(b): Z-TRANSFORMS AND FREQUENCY RESPONSES
+
+% The Z-transforms are:
+%
+% G(z) = g(0) + g(1)z^(-1) + ... + g(7)z^(-7)
+%
+% H(z) = h(0) + h(1)z^(-1) + ... + h(7)z^(-7)
+
+% Calculate frequency responses from 0 to pi
+w = linspace(0, pi, 1000);
+
+G_freq = freqz(g, 1, w);
+H_freq = freqz(h, 1, w);
+
+% Plot magnitude responses
+figure;
+
+subplot(1,2,1);
+plot(w, abs(G_freq), 'LineWidth', 1.5);
+xlabel('\omega (rad/sample)');
+ylabel('|G(e^{j\omega})|');
+title('Frequency Response of g[n]');
+grid on;
+
+subplot(1,2,2);
+plot(w, abs(H_freq), 'LineWidth', 1.5);
+xlabel('\omega (rad/sample)');
+ylabel('|H(e^{j\omega})|');
+title('Frequency Response of h[n]');
+grid on;
+
+
+%%% PROBLEM 5(c): APPLY HORIZONTAL MOTION BLUR
+
+% Load the Livingston image
+rgbImg3 = imread('Livingston.png');
+
+% Convert image to grayscale and double precision
+x3 = im2double(rgb2gray(rgbImg3));
+
+% Apply g[n] along each row
+% Dimension 2 means horizontal filtering
+blurG = filter(g, 1, x3, [], 2);
+
+% Apply h[n] along each row
+blurH = filter(h, 1, x3, [], 2);
+
+% Display original and blurred images
+figure;
+
+subplot(1,3,1);
+imshow(x3);
+title('Original Image');
+
+subplot(1,3,2);
+imshow(blurG);
+title('Image Blurred Using g[n]');
+
+subplot(1,3,3);
+imshow(blurH);
+title('Image Blurred Using h[n]');
+
+
+%%% PROBLEM 6(a): INVERSE FILTERS, POLES AND ZEROS
+
+% The inverse transfer functions are:
+%
+% Ginv(z) = 1/G(z)
+% Hinv(z) = 1/H(z)
+%
+% In MATLAB, the inverse filters have numerator 1
+% and denominators g and h, respectively.
+
+% Find poles of the inverse filters
+polesG = roots(g);
+polesH = roots(h);
+
+% Plot original filters and inverse filters
+figure;
+
+subplot(2,2,1);
+zplane(g, 1);
+title('Zeros and Poles of G(z)');
+grid on;
+
+subplot(2,2,2);
+zplane(1, g);
+title('Zeros and Poles of Ginv(z)');
+grid on;
+
+subplot(2,2,3);
+zplane(h, 1);
+title('Zeros and Poles of H(z)');
+grid on;
+
+subplot(2,2,4);
+zplane(1, h);
+title('Zeros and Poles of Hinv(z)');
+grid on;
+
+% Determine causal inverse-filter stability
+stableG = all(abs(polesG) < 1);
+stableH = all(abs(polesH) < 1);
+
+fprintf('\nINVERSE FILTER STABILITY\n');
+
+fprintf('G inverse is BIBO stable: %d\n', stableG);
+fprintf('H inverse is BIBO stable: %d\n', stableH);
+
+fprintf('Largest pole magnitude for G inverse: %.6f\n', ...
+    max(abs(polesG)));
+
+fprintf('Largest pole magnitude for H inverse: %.6f\n', ...
+    max(abs(polesH)));
+
+
+%%% PROBLEM 6(b): RESTORE BLURRED IMAGES
+
+% Apply inverse of g[n] to the image blurred with g[n]
+% Apply inverse of h[n] to the image blurred with h[n]
+%
+% filter() uses zero initial conditions.
+
+restoredG = filter(1, g, blurG, [], 2);
+restoredH = filter(1, h, blurH, [], 2);
+
+% Display original, blurred, and restored images
+figure;
+
+subplot(2,3,1);
+imshow(x3);
+title('Original Image');
+
+subplot(2,3,2);
+imshow(blurG, []);
+title('Blurred Using g[n]');
+
+subplot(2,3,3);
+imshow(blurH, []);
+title('Blurred Using h[n]');
+
+subplot(2,3,5);
+imshow(restoredG, []);
+title('Restored Using Ginv(z)');
+
+subplot(2,3,6);
+imshow(restoredH, []);
+title('Restored Using Hinv(z)');
+
+
+%%% PROBLEM 6(c): ADD GAUSSIAN NOISE AND RESTORE
+
+% Standard deviation of Gaussian noise
+sigma = 0.01;
+
+% Set random seed so results can be reproduced
+rng(1);
+
+% Generate independent Gaussian noise samples
+noise = sigma * randn(size(x3));
+
+% Add noise to both blurred images
+noisyBlurG = blurG + noise;
+noisyBlurH = blurH + noise;
+
+% Apply inverse filters to noisy blurred images
+restoredG_noisy = filter(1, g, noisyBlurG, [], 2);
+restoredH_noisy = filter(1, h, noisyBlurH, [], 2);
+
+% Display results
+figure;
+
+subplot(2,3,1);
+imshow(x3);
+title('Original Image');
+
+subplot(2,3,2);
+imshow(noisyBlurG, []);
+title('Noisy Blur Using g[n]');
+
+subplot(2,3,3);
+imshow(noisyBlurH, []);
+title('Noisy Blur Using h[n]');
+
+subplot(2,3,5);
+imshow(restoredG_noisy, []);
+title('Restored Noisy Image: g');
+
+subplot(2,3,6);
+imshow(restoredH_noisy, []);
+title('Restored Noisy Image: h');
+
+
+%%% PROBLEM 6(d): CALCULATE MEAN SQUARED ERROR
+
+% MSE without noise
+MSE_G = mean((x3(:) - restoredG(:)).^2);
+MSE_H = mean((x3(:) - restoredH(:)).^2);
+
+% MSE with noise
+MSE_G_noisy = mean((x3(:) - restoredG_noisy(:)).^2);
+MSE_H_noisy = mean((x3(:) - restoredH_noisy(:)).^2);
+
+% Display numerical results
+fprintf('\nMEAN SQUARED ERROR RESULTS\n');
+
+fprintf('G inverse without noise: %.8f\n', MSE_G);
+fprintf('H inverse without noise: %.8f\n', MSE_H);
+
+fprintf('G inverse with noise: %.8f\n', MSE_G_noisy);
+fprintf('H inverse with noise: %.8f\n', MSE_H_noisy);
+
+% Create comparison table
+Filter = {'g[n]'; 'h[n]'};
+
+MSE_Without_Noise = [MSE_G; MSE_H];
+MSE_With_Noise = [MSE_G_noisy; MSE_H_noisy];
+
+MSE_Table = table(Filter, MSE_Without_Noise, ...
+    MSE_With_Noise);
+
+disp(MSE_Table);
+
+% Plot MSE comparison
+figure;
+
+bar([MSE_G MSE_G_noisy;
+     MSE_H MSE_H_noisy]);
+
+set(gca, 'XTickLabel', {'g[n]', 'h[n]'});
+xlabel('Blur Filter');
+ylabel('Mean Squared Error');
+title('MSE Comparison With and Without Noise');
+legend('Without Noise', 'With Noise');
+grid on;
+
+
+%%% PROBLEM 6(e): CAUSES OF MOTION BLUR AND ESTIMATION
+
+% Conceptual question - no MATLAB implementation required.
+%
+% Two possible causes of motion blur in a camera mounted
+% on a moving robot are:
+%
+% 1. Translation:
+% The robot moves forward or sideways while the camera is
+% collecting light, causing objects to shift across the image.
+%
+% 2. Rotation:
+% The robot rotates while the camera is collecting light,
+% causing the camera's viewing direction to change.
+%
+% Measurements that could help estimate the blur include:
+% - Robot linear velocity.
+% - Robot angular velocity.
+% - Camera exposure time.
+% - Camera orientation and calibration.
+% - Motion measurements from wheel encoders or an IMU.
+%
+% These measurements can help estimate the direction and
+% extent of image motion before attempting restoration.
+
+
+
+
+
+%%%-------------------------------------------------------------------------
+
+
 
 
 %%PART 4%%
 %% Problem 4(a)
 %%Importing the image
 % Load original image
-x = imread('Livingston.jpg');
+x = imread('Livingston.png');
 
 % Convert to grayscale
 x = rgb2gray(x);

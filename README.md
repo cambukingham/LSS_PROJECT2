@@ -2,9 +2,6 @@
 something something image processing
 
 
-# LSS_PROJECT1
-something something robot trajectory or something
-
 # basic git commands:
 
 
