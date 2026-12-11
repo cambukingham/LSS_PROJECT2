@@ -915,3 +915,64 @@ colormap gray;
 
 exportgraphics(gcf, 'problem4c.png', ...
     'Resolution', 300);
+%% PART 4: CONNECTION TO CONVOLUTIONAL NEURAL NETWORKS
+
+%% PROBLEM 7(a): CONVOLUTIONAL KERNELS AND FEATURE MAPS
+
+% A convolutional kernel is a small matrix of weights that slides
+% across an image and calculates a weighted sum of nearby pixels.
+% The resulting output is called a feature map, which highlights
+% features such as edges and patterns.
+%
+% This is similar to the filtering in Part 1, except CNNs use
+% cross-correlation, where the kernel is not flipped.
+% The given kernel detects horizontal changes in pixel intensity,
+% highlighting vertical edges.
+
+
+%% PROBLEM 7(b): TRADITIONAL FILTERS VS. CNN FILTERS
+
+% Traditional filters use coefficients that are manually selected
+% for a specific purpose, such as blurring or edge detection.
+%
+% CNN filters learn their coefficients during training by adjusting
+% them to reduce prediction errors and identify useful image features.
+
+
+%% PROBLEM 7(c): LINEARITY, BIAS, AND RELU
+
+% With fixed coefficients and zero bias, Equation 22 is linear
+% because it satisfies superposition.
+%
+% A nonzero bias makes the operation affine rather than linear.
+% ReLU replaces negative values with zero and leaves positive
+% values unchanged.
+%
+% Since ReLU is nonlinear, a CNN containing ReLU is generally
+% not an LTI system.
+
+
+%% PROBLEM 7(d): FOURIER ANALYSIS OF CNN FILTERS
+
+% Fourier analysis helps determine spatial frequencies for
+% a fixed linear CNN filter emphasizes or suppresses.
+%
+% Averaging filters limits high frequencies, while edge
+% detection filters emphasize rapid changes in pixel intensity.
+%
+% An entire CNN cannot be represented by a single frequency
+% response because it contains nonlinear operations such as ReLU.
+
+
+%% PROBLEM 7(e): CONNECTION TO LINEAR SYSTEMS AND SIGNALS
+
+% Impulse response, convolution, and frequency response help
+% explain how CNNs process images.
+%
+% The impulse response describes a linear filter, convolution
+% applies the filter to extract features, and frequency response
+% explains which spatial frequencies are emphasized or suppressed.
+%
+% CNNs build on these concepts by learning their own filter
+% coefficients and combining them to recognize more complex
+% image patterns.
